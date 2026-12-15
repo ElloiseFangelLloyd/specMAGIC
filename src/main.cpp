@@ -9,6 +9,7 @@
 #include "../headers/image.hpp"
 #include "../headers/helpers.hpp"
 #include "../headers/run.hpp"
+#include "../headers/normalise.hpp"
 
 
 int main(int argc, char* argv[]) {
@@ -64,41 +65,53 @@ int main(int argc, char* argv[]) {
     inputs.check();
 
     // RMIN GOES HERE 
-    bool rmin = envFlag("CLEARSKY_ON");
-    printf("Got rmin = %d! \n", rmin);
-    // conditional from env
+    bool rmin_from_archive = envFlag("CLEARSKY_ON");
+    if (rmin_from_archive) {
 
-    // get the right filepaths
-    c.rmin_out = envString("RMIN_OUT");
-    c.rmin_file_list = envString("RMIN_FILE_LIST");
+        // get the right filepaths
+        c.rmin_out = envString("RMIN_OUT");
+        c.rmin_file_list = envString("RMIN_FILE_LIST");
 
-    printf("rmin out is %s and file list is called %s \n", c.rmin_out.c_str(), c.rmin_file_list.c_str());
-    // sanity check that the parallel region is all ok
-    #pragma omp parallel
-    {
-        printf("Clearsky: hello from thread %d! \n", omp_get_thread_num());
+        printf("rmin out is %s and file list is called %s \n", c.rmin_out.c_str(), c.rmin_file_list.c_str());
+        // sanity check that the parallel region is all ok
+        #pragma omp parallel
+        {
+            printf("Clearsky: hello from thread %d! \n", omp_get_thread_num());
+        }
+
+        // make imagelist
+        ImageList images(c.rmin_file_list.c_str());
+        if (images.size() == 0) throw std::runtime_error("No images found for the clearsky scheme!");
+
+        // read the images
+        images.load_all(channel, satelliteFromEnv(), home);
+        printf("All %d images read\n", images.size());
+
+        // make metadata: we can just take from the image read
+        Metadata& geoinfo = images[0].info;
+        printf("Metadata has %u lines and %u cols \n", geoinfo.num_lines, geoinfo.num_columns);
+
+        // make output matrix
+        Matrix reflectivity((int)geoinfo.num_lines, (int)geoinfo.num_columns);
+
+        // normalise the images
+        SampleBuffer rmax_samples(RMAX_MAX_SAMPLES);
+        normaliseImages(images, geoinfo, rmax_samples);
+
+        // calibrate for non noon, rmax 
+
+        // then: main rmin calc loop
+        // omp parallel goes here 
+
+        // write rmin to file 
+
+        // write clearsky reflection for testing 
+
+        // free mem and clean up
+
+        printf("Done rmin...\n");
+
     }
-
-    // make metadata 
-
-    // make output matrix 
-
-    // make imagelist 
-
-    // read the images 
-
-    // normalise the images
-
-    // calibrate for non noon, rmax 
-
-    // then: main rmin calc loop
-    // omp parallel goes here 
-
-    // write rmin to file 
-
-    // write clearsky reflection for testing 
-
-    // free mem and clean up
 
 
     // ------ END RMIN

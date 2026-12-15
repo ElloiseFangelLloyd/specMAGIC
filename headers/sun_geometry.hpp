@@ -28,6 +28,9 @@ namespace SunGeometry {
     MAGIC_REAL cosSolarZenith (MAGIC_EXACT lat_rad, MAGIC_EXACT lon_rad,
         MAGIC_REAL declination_rad, MAGIC_REAL subsolar_lon_rad);
 
+    // Only the date-dependent fields (gamma, distance, declination, eq_time_min)
+    SolarParameters dailySolarParameters(const DateTime& timestamp);
+
     SolarParameters solarParameters(DateTime timestamp, MAGIC_EXACT UTC_time, Area a);
     
     void correctZenithAngle(SolarParameters& s);

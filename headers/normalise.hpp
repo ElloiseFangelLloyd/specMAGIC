@@ -44,7 +44,7 @@ struct SampleBuffer {
     private:
         std::int64_t capacity_{0};
         std::int64_t count_{0};
-        INT* data_{nullptr};
+        MAGIC_INT* data_{nullptr};
 };
 
 
@@ -68,15 +68,18 @@ inline void normaliseImages(ImageList& images, Metadata& geoinfo, SampleBuffer& 
 
     // The list holds the same slot on different days, so the time of day of the
     // LAST image is used for all of them (each with its own equation of time)
-    EXACT slot_hours = images[n - 1].timestamp.decimal_hours();
-    EXACT hours_per_line = geoinfo.full_disk_scan_min / geoinfo.num_lines / 60.0;
-    EXACT lon_shift = geoinfo.subsatellite_longitude_deg * PI / 180.0;
+    MAGIC_EXACT slot_hours = images[n - 1].timestamp.decimal_hours();
+    MAGIC_EXACT hours_per_line = geoinfo.full_disk_scan_min / geoinfo.num_lines / 60.0;
+    MAGIC_EXACT lon_shift = geoinfo.subsatellite_longitude_deg * PI / 180.0;
 
     // Per-image values that do not depend on the pixel
-    EXACT declination[MAX_IMAGES];
+    MAGIC_EXACT declination[MAX_IMAGES];
+    MAGIC_EXACT eq_time_min[MAX_IMAGES];
     bool  feeds_rmax[MAX_IMAGES];
     for (int k = 0; k < n; k++) {
-        declination[k] = images[k].info.declination;
+        SolarParameters sun = SunGeometry::dailySolarParameters(images[k].timestamp);
+        declination[k] = sun.declination;
+        eq_time_min[k] = sun.eq_time_min;
         feeds_rmax[k]  = (k < RMAX_NUM_IMAGES) && (images[k].timestamp.hour == RMAX_UTC_HOUR);
     }
 
@@ -91,17 +94,16 @@ inline void normaliseImages(ImageList& images, Metadata& geoinfo, SampleBuffer& 
         int rlin = num_lines - 1 - lin;
 
         // Subsolar longitude of every image at the scan time of this line.
-        EXACT lon_sun[MAX_IMAGES];
-        EXACT utc_hours = slot_hours + lin * hours_per_line;
+        MAGIC_EXACT lon_sun[MAX_IMAGES];
+        MAGIC_EXACT utc_hours = slot_hours + lin * hours_per_line;
         for (int k = 0; k < n; k++)
-            
-            lon_sun[k] = subsolarLongitude(utc_hours, images[k].info.eq_time_min);
+            lon_sun[k] = SunGeometry::subsolarLongitude(utc_hours, eq_time_min[k]);
 
         // Find out where the pixel is in geospace
         for (int col = 0; col < num_columns; col++) {
 
-            EXACT lat, lon;
-            if (!geo2Image(lat, lon, geoinfo, col, rlin)) {
+            MAGIC_EXACT lat, lon;
+            if (!Satellite::pixel2LatLon(geoinfo, rlin, col, lat, lon)) {
                 for (int k = 0; k < n; k++)
                     images[k].im(lin, col) = 0;
                 continue;
@@ -113,21 +115,21 @@ inline void normaliseImages(ImageList& images, Metadata& geoinfo, SampleBuffer& 
 
             for (int k = 0; k < n; k++) {
 
-                INT& pixel = images[k].im(lin, col);
+                MAGIC_INT& pixel = images[k].im(lin, col);
 
-                EXACT coszen = cosSolarZenith(lat, lon, declination[k], lon_sun[k]);
-                EXACT sza = std::acos(coszen);
+                MAGIC_EXACT coszen = SunGeometry::cosSolarZenith(lat, lon, declination[k], lon_sun[k]);
+                MAGIC_EXACT sza = std::acos(coszen);
 
                 // Low sun correction
                 if (sza > STRAY_LIGHT_SZA) coszen += STRAY_LIGHT_SLOPE * (sza - STRAY_LIGHT_SZA);
 
                 // Stays 0 if sza is not below the limit 
-                EXACT corr = 0.0;
+                MAGIC_EXACT corr = 0.0;
                 if (sza < MAX_NORMALISE_SZA) corr = static_cast<int>(pixel / coszen);
 
                 corr = std::min(corr, REFL_MAX);
                 corr = std::max(corr, REFL_MIN);
-                pixel = static_cast<INT>(corr);
+                pixel = static_cast<MAGIC_INT>(corr);
 
                 if (in_box && feeds_rmax[k])
                     samples.add(pixel);

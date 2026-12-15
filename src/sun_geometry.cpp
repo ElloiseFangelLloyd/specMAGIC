@@ -71,8 +71,8 @@ namespace SunGeometry {
 
     }
 
-    /// Get solar parameters from day of year
-    SolarParameters solarParameters(DateTime timestamp, MAGIC_EXACT UTC_time, Area a) {
+    /// Solar parameters that depend only on the date, not on the time of day or the pixel
+    SolarParameters dailySolarParameters(const DateTime& timestamp) {
 
         // get the day of year
         int doy = SunGeometry::dayOfYear(timestamp.day, timestamp.month, timestamp.year);
@@ -113,6 +113,14 @@ namespace SunGeometry {
             0.014615 * c2g -
             0.040890 * s2g)
             * (4.0 * 180.0 / PI) );
+
+        return s;
+    }
+
+    /// Get solar parameters from day of year
+    SolarParameters solarParameters(DateTime timestamp, MAGIC_EXACT UTC_time, Area a) {
+
+        SolarParameters s = dailySolarParameters(timestamp);
 
         s.subsolar_lon = subsolarLongitude(UTC_time, s.eq_time_min);
 

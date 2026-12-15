@@ -123,5 +123,62 @@ namespace Satellite {
         }
     }
 
+    // MTG FCI full disc (11136 x 11136), satellite at 0 deg longitude.
+    // Port of satgeo's geomsg() for this one grid.
+    //
+    // line, col : pixel position as geomsg wants it, i.e. line 0 is the NORTH edge
+    //             (the images are stored south-up, so callers pass num_lines-1-row)
+    // lat, lon  : geodetic latitude and longitude of the pixel centre [rad]
+    // returns   : true if the pixel sees the Earth. False means "space"
+    //             (outside a radius of 1801 low-res pixels, a bit inside the real limb)
+    // TODO: make work for any satellite
+    bool pixel2LatLon(const Metadata& g, int line, int col, MAGIC_EXACT& lat, MAGIC_EXACT& lon) {
+
+        // Constants as in satgeo (VCS values)
+        constexpr MAGIC_EXACT H     = 42164.0;          // distance Earth centre - satellite [km]
+        constexpr MAGIC_EXACT RE2H2 = -1737121000.0;    // Re^2 - H^2
+        constexpr MAGIC_EXACT REP2  = 1.006803;         // (Re/Rp)^2
+        constexpr int   HRV   = 3;                // FCI 1 km grid = 3 x the 3712 pixel SEVIRI grid
+
+        const int dcol = g.column_offset - col;
+        const int dlin = g.line_offset - line;
+
+        // Space test, in units of 3 pixels. The integer division matches the old code
+        const long long x = dcol / HRV;
+        const long long y = dlin / HRV;
+        if (x * x + y * y > 3243601LL)            // 1801^2
+            return false;
+
+        // Viewing angles from the satellite [rad]
+        const MAGIC_EXACT alpha = dcol * 17.832 * PI / (HRV * 3712 * 180);
+        const MAGIC_EXACT beta  = dlin * 17.832 * PI / (HRV * 3712 * 180);
+
+        const MAGIC_EXACT cosalpha = std::cos(alpha);
+        const MAGIC_EXACT sinalpha = std::sin(alpha);
+        const MAGIC_EXACT cosbeta  = std::cos(beta);
+        const MAGIC_EXACT sinbeta  = std::sin(beta);
+
+        // Intersection of the line of sight with the Earth ellipsoid
+        const MAGIC_EXACT hcosacosb = H * cosalpha * cosbeta;
+        const MAGIC_EXACT klammer   = cosbeta * cosbeta + REP2 * sinbeta * sinbeta;
+
+        const MAGIC_EXACT discr = hcosacosb * hcosacosb + RE2H2 * klammer;
+        if (discr < 0.0)                          // cannot happen inside the radius above
+            return false;
+
+        const MAGIC_EXACT r_n = (hcosacosb - std::sqrt(discr)) / klammer;
+
+        const MAGIC_EXACT r1 = H - r_n * cosalpha * cosbeta;
+        const MAGIC_EXACT r2 = -r_n * sinalpha * cosbeta;
+        const MAGIC_EXACT r3 = r_n * sinbeta;
+
+        const MAGIC_EXACT r_xy = std::sqrt(r1 * r1 + r2 * r2);
+
+        lat = std::atan(REP2 * r3 / r_xy);
+        lon = std::atan(r2 / r1);
+
+        return true;
+    }
+
 }   // Namespace Satellite
 

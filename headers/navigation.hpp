@@ -37,6 +37,11 @@ struct DateTime {
 
         return is_valid;
     }
+
+    // UTC time of day in hours, e.g. 11:45 -> 11.75
+    MAGIC_EXACT decimal_hours() const {
+        return static_cast<MAGIC_EXACT>(hour) + static_cast<MAGIC_EXACT>(minute) / 60.0;
+    }
 };
 
 // Teeny tiny struct just to contain the variables
