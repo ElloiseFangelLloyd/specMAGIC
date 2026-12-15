@@ -62,6 +62,30 @@ constexpr int CAL_UNDEFINED = -1;
 // For the CAL calculation
 constexpr MAGIC_EXACT DARK_OFFSET = 0;
 
+// --------- Below are for the CLEARSKY rmin scheme ---------- 
+constexpr int MAX_IMAGES = 32;      // maximum number of days we might want to loop over
 
+// Low sun: FCI sees too much stray light, so above this SZA [rad] the divisor
+// is raised by STRAY_LIGHT_SLOPE * (sza - STRAY_LIGHT_SZA). Empirical
+constexpr MAGIC_EXACT STRAY_LIGHT_SZA   = 1.4;
+constexpr MAGIC_EXACT STRAY_LIGHT_SLOPE = 0.6;
 
+// Pixels are only normalised if sza is below this [rad]
+constexpr MAGIC_EXACT MAX_NORMALISE_SZA = 1.6;
 
+// Allowed range of the normalised values (was BYTE_MIN, BYTE_MAX)
+constexpr MAGIC_EXACT REFL_MIN = 0.0;
+constexpr MAGIC_EXACT REFL_MAX = 6000.0;
+
+// ---- Sampling for RMAX ----
+// Only the first RMAX_NUM_IMAGES images of the list, and only if they are
+// from RMAX_UTC_HOUR, contribute. Pixels: every second line and column inside the box
+constexpr int RMAX_NUM_IMAGES = 3;
+constexpr unsigned int RMAX_UTC_HOUR   = 12;
+
+// Box limits are exclusive. Row numbers are rows of the stored image
+constexpr int RMAX_LIN_MIN = 2500, RMAX_LIN_MAX = 7500;
+constexpr int RMAX_COL_MIN = 1000, RMAX_COL_MAX = 10000;
+
+// Largest possible number of samples: 2500 odd lines x 4500 odd columns per image
+constexpr long RMAX_MAX_SAMPLES = static_cast<long>(RMAX_NUM_IMAGES) * 2500 * 4500;

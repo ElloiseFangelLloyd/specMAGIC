@@ -7,6 +7,7 @@
 #include <cstring>   // std::strncpy, std::strlen
 #include <cstdlib>   // std::atoi
 #include <netcdf.h>
+#include <stdexcept>
 #include "matrix.hpp"
 #include "netcdf.hpp"
 #include "helpers.hpp"
@@ -35,39 +36,27 @@ struct Image {
         has_timestamp = true;
     }
 
-    // Reads one filename from a list file and parses the start timestamp
-    bool read_from_list(const std::string& list_path) {
-        std::ifstream in(list_path);
-        if (!in)
-            return false;
+    // Stores the path and parses the start time from the FILE NAME.
+    // Expected name: fill-vis_06-20260504114000-20260504115000-71.nc
+    bool set_from_filename(const std::string& path) {
 
-        // Read first non-empty line
-        while (std::getline(in, image_name)) {
-            if (!image_name.empty())
-                break;
-        }
+        image_name = path;
 
-        if (image_name.empty())
-            return false;
-
-        // Expected something like:
-        // fill-vis_06-20260504114000-20260504115000-71.nc
-        //
-        // Parse start timestamp: YYYYMMDDHHMMSS
-        std::size_t last_slash = image_name.find_last_of("/\\");
-        const std::string& name =
+        const std::size_t last_slash = image_name.find_last_of("/\\");
+        const std::string name =
             (last_slash == std::string::npos)
                 ? image_name
                 : image_name.substr(last_slash + 1);
 
-        std::size_t first_dash  = name.find('-');
-        std::size_t second_dash = name.find('-', first_dash + 1);
+        const std::size_t first_dash = name.find('-');
+        if (first_dash == std::string::npos)
+            return false;
 
+        const std::size_t second_dash = name.find('-', first_dash + 1);
         if (second_dash == std::string::npos)
             return false;
 
-        std::size_t ts_start = second_dash + 1;
-
+        const std::size_t ts_start = second_dash + 1;
         if (ts_start + 14 > name.size())
             return false;
 
@@ -78,6 +67,16 @@ struct Image {
         set_timestamp(dt);
         return true;
     }
+
+    bool read_from_list(const std::string& list_path) {
+
+        std::ifstream in(list_path);
+        std::string path;
+        if (!(in >> path)) return false;
+
+        return set_from_filename(path);
+    }
+
 
     void initfromFile(const std::string& list_path) {
 
@@ -261,4 +260,62 @@ private:
         return 0;
 
     }
+};
+
+// Used ONLY for the Rmin CLEARSKY scheme
+struct ImageList {
+
+    public:
+
+        ImageList() = default;
+
+        // Reads whitespace separated file names from list_path
+        explicit ImageList(const std::string& list_path) {
+
+            std::ifstream in(list_path);
+            if (!in)
+                throw std::runtime_error("Cannot open image list: " + list_path);
+
+            std::string name;
+            while (count_ < MAX_IMAGES && (in >> name)) {
+                if (!items_[count_].set_from_filename(name))
+                    throw std::runtime_error("Cannot parse time from file name: " + name);
+                count_++;
+            }
+
+            if (in >> name)
+                std::printf("Warning: list has more than %d images, the rest is ignored\n",
+                            MAX_IMAGES);
+        }
+
+        // Reads the pixel data of ALL images and computes
+        // their metadata
+        void load_all(const std::string& channel, const std::string& satellite, const std::string& home) {
+            for (int k = 0; k < count_; k++) {
+                std::printf("Reading image %d of %d\n", k + 1, count_);
+                items_[k].readImage(channel, satellite, home);
+            }
+        }
+
+        int size() const noexcept { return count_; }
+
+        // Unchecked access, prefer to use the others
+        Image& operator[](int k) noexcept { return items_[k]; }
+        const Image& operator[](int k) const noexcept { return items_[k]; }
+
+        // Checked access, use these
+        Image& at(int k) {
+            if (k < 0 || k >= count_)
+                throw std::out_of_range("ImageList::at: index out of range");
+            return items_[k];
+        }
+        const Image& at(int k) const {
+            if (k < 0 || k >= count_)
+                throw std::out_of_range("ImageList::at: index out of range");
+            return items_[k];
+        }
+
+    private:
+        Image items_[MAX_IMAGES];
+        int count_{0};
 };

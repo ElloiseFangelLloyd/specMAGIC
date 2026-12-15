@@ -28,7 +28,7 @@ do
 
         echo "Hello elloise!!" 
 
-        rm file-list.txt
+        rm -f file-list.txt
         date=$hour$minute
 
         for lday in 1 2 3 4 5 #6 7 8 9 10 11 12 13 14 15 16 17 18
@@ -46,10 +46,10 @@ done
 
 
 export HOME="$HOME"
-export OUT="$OUTDIR"
-export FILE_LIST="$HOME/file-list.txt"  
+export RMIN_OUT="$OUTDIR"
+export RMIN_FILE_LIST="$HOME/file-list.txt" 
+export CLEARSKY_ON=1 
 
 # We assume c++ code is already compiled!! 
 
 echo "Done!"
-cd ..

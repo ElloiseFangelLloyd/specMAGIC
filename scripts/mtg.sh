@@ -313,8 +313,7 @@ export ALBEDO_FALLBACK=$ALBEDO_FALLBACK
 # We assume the magic code is already compiled before calling!
 if [[ "$RMIN" == "CLEARSKY" ]]; then 
     chmod +x scripts/clear-sky.sh
-    ./scripts/clear-sky.sh
-    exit 1  # just for debugging 
+    source scripts/clear-sky.sh
 fi
 
 echo "Calling magic..."

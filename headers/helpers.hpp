@@ -2,6 +2,7 @@
 #include <string>
 #include <cstdlib>
 #include <stdexcept>
+#include <filesystem>
 #include "types.hpp"
 
 
@@ -41,7 +42,9 @@ struct Config {
     std::string out_global_path, out_beam_path, out_cal_path, out_clear_path;
     std::string gr_alb_file;
     std::string modis_brdf_dir;
-    std::string path;
+    std::string path;   // where is home 
+    std::string rmin_out; 
+    std::string rmin_file_list;
 
     int xadim{}, yadim{}, xhdim{}, yhdim{}, xo3dim{}, yo3dim{};
     int ggdim{}, ssadim{}, aoddim{}, h2odim{}, o3dim{}, num_bands{};
@@ -49,7 +52,9 @@ struct Config {
     float latbegin{}, lonbegin{}, dxy{}, iconres{};
     int iconflag{};
 
- 
+    std::string rhomax_file() const { return rmin_out + "/Rhomax.out"; }
+    std::string rhostat_file() const { return rmin_out + "/rhostat-v4.out"; }
+
 };
 
 inline void printPixels(size_t day, size_t night, size_t invalid) {

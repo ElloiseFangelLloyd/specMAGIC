@@ -63,6 +63,46 @@ int main(int argc, char* argv[]) {
     inputs.load(paths, geo);
     inputs.check();
 
+    // RMIN GOES HERE 
+    bool rmin = envFlag("CLEARSKY_ON");
+    printf("Got rmin = %d! \n", rmin);
+    // conditional from env
+
+    // get the right filepaths
+    c.rmin_out = envString("RMIN_OUT");
+    c.rmin_file_list = envString("RMIN_FILE_LIST");
+
+    printf("rmin out is %s and file list is called %s \n", c.rmin_out.c_str(), c.rmin_file_list.c_str());
+    // sanity check that the parallel region is all ok
+    #pragma omp parallel
+    {
+        printf("Clearsky: hello from thread %d! \n", omp_get_thread_num());
+    }
+
+    // make metadata 
+
+    // make output matrix 
+
+    // make imagelist 
+
+    // read the images 
+
+    // normalise the images
+
+    // calibrate for non noon, rmax 
+
+    // then: main rmin calc loop
+    // omp parallel goes here 
+
+    // write rmin to file 
+
+    // write clearsky reflection for testing 
+
+    // free mem and clean up
+
+
+    // ------ END RMIN
+
     MagicTables tables(c, img.info.subsatellite_longitude_deg, img.timestamp.month,
         albedo_fallback == AlbedoFallback::MODIS);
     MagicRun run = runMagic(c, img, geo, tables, albedo_fallback, inputs);
