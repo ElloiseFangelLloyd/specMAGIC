@@ -12,7 +12,7 @@ VERBOSE="${VERBOSE:-1}"
 TIMER="${TIMER:-0}"          # whether or not to make output of timing the c code
 HI_PRECISION=ON
 CHANNEL="vis_06"
-DEMO="${DEMO:-0}"              # 1 = use local demo data, 0 = user supplies MTG_RAW_DIR
+DEMO="${DEMO:-1}"              # 1 = use local demo data, 0 = user supplies MTG_RAW_DIR
 MTG_RAW_DIR="${MTG_RAW_DIR:-}"
 ALBEDO_FALLBACK="${ALBEDO_FALLBACK:-LANDMAP}"
 STRICT_INPUTS="${STRICT_INPUTS:-0}"   # 1 = stop if a given input file is not usable, instead of warning
@@ -22,6 +22,7 @@ AEROSOL_FILE="${AEROSOL_FILE:-}"
 OZONE_FILE="${OZONE_FILE:-}"
 WATER_VAPOUR_FILE="${WATER_VAPOUR_FILE:-}"
 ALBEDO_FILE="${ALBEDO_FILE:-}"
+RMIN="${COARSE:-}"
 EXTENT="40.0 -15.0 65.0 30.0 1.0"
 
 valid_channels=(vis_04 vis_05 vis_06 vis_08 vis_09 nir_13 nir_16 nir_22 ir_38 wv_63 wv_73 ir_87 ir_97 ir_105 ir_123 ir_133)
@@ -44,6 +45,7 @@ usage() {
     echo "                        --albedo-fallback albedo where it has a value. The input files must be on"
     echo "                        the output grid; see"
     echo "                        docs/inputs.md"
+    echo "  --reflectivity RMIN  Which minimum reflectivity scheme to use (default $RMIN). Options: COARSE CLEARSKY (requires archive)"
     echo "  --strict-inputs       Stop if a given input file is not usable, instead of warning and"
     echo "                        falling back to the climatologies"
     echo "  --demo                Use demo data (default)"
@@ -109,6 +111,11 @@ while [[ $# -gt 0 ]]; do
 
         --albedo-file)
             ALBEDO_FILE="$2"
+            shift 2
+            ;;
+
+        --reflectivity)
+            RMIN="$2"
             shift 2
             ;;
 
@@ -211,6 +218,12 @@ else
         exit 1
     fi
 
+fi
+
+if [[ "$RMIN" == "CLEARSKY" ]]; then 
+    chmod +x scripts/clear-sky.sh
+    ./scripts/clear-sky.sh
+    exit 1  # just for debugging 
 fi
 
 # MTG raw directory must be supplied if not in demo mode
