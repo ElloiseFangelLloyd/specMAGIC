@@ -4,6 +4,7 @@ figs/*
 build/*
 
 image_list.txt
+file-list.txt   # generated for rmin scheme but not needed
 
 # Don't want the output files in the repo
 *.nc
@@ -27,6 +28,7 @@ gif_frames/
 
 # Do not include large downloaded land albedo map files
 climatologies/modis-brdf/*.nc
+
 
 # Dont include virtual environment
 .venv

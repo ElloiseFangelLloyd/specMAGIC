@@ -220,12 +220,6 @@ else
 
 fi
 
-if [[ "$RMIN" == "CLEARSKY" ]]; then 
-    chmod +x scripts/clear-sky.sh
-    ./scripts/clear-sky.sh
-    exit 1  # just for debugging 
-fi
-
 # MTG raw directory must be supplied if not in demo mode
 if [[ "$DEMO" -eq 1 ]]; then
     MTG_RAW_DIR="${ROOT}/test_data"
@@ -312,11 +306,17 @@ if [[ "$ALBEDO_FALLBACK" == "MODIS-LANDMAP" ]]; then
     uv run python py_utils/download_MODIS_maps.py climatologies/modis-brdf
 fi
 
-
-
 export OMP_NUM_THREADS=8
 export AEROSOL_FILE OZONE_FILE WATER_VAPOUR_FILE ALBEDO_FILE STRICT_INPUTS
 export ALBEDO_FALLBACK=$ALBEDO_FALLBACK
+
+# We assume the magic code is already compiled before calling!
+if [[ "$RMIN" == "CLEARSKY" ]]; then 
+    chmod +x scripts/clear-sky.sh
+    ./scripts/clear-sky.sh
+    exit 1  # just for debugging 
+fi
+
 echo "Calling magic..."
 
 ## Run C++ driver
