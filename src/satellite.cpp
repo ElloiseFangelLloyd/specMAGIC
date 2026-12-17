@@ -132,6 +132,8 @@ namespace Satellite {
     // returns   : true if the pixel sees the Earth. False means "space"
     //             (outside a radius of 1801 low-res pixels, a bit inside the real limb)
     // TODO: make work for any satellite
+
+    // remove the bloody consts elloise
     bool pixel2LatLon(const Metadata& g, int line, int col, MAGIC_EXACT& lat, MAGIC_EXACT& lon) {
 
         // Constants as in satgeo (VCS values)

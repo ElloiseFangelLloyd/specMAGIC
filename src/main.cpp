@@ -104,6 +104,33 @@ int main(int argc, char* argv[]) {
         // then: main rmin calc loop
         // omp parallel goes here 
 
+        // TODO: add the flat indexing style to be the same as specmahic
+
+        for (int line = 0; line < geoinfo.num_lines; line++) {
+
+            // flip the image if it needs to be flipped...
+            int lin = geoinfo.num_lines - 1 - line;
+
+            for (int col = 0; col < geoinfo.num_cols; col++) {
+
+                // NOW IN THE PIXEL LOOP
+
+                for (int im = 0; im <= images.size(); im++) {
+
+                    // HERE GOES HANDY STRCUT
+                    // We want an array of THIS PIXEL in every IMAGE
+                    MAGIC_EXACT lat, lon;
+                    int valid = pixel2(geoinfo, lin, col, lat, lon);
+
+                    if (valid) { 
+                        // do rmin calculation
+                    } else { 
+                        // set the output to zero
+                    }
+                }
+            }
+        }
+
         // write rmin to file 
 
         // write clearsky reflection for testing 
