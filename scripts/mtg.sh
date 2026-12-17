@@ -22,7 +22,7 @@ AEROSOL_FILE="${AEROSOL_FILE:-}"
 OZONE_FILE="${OZONE_FILE:-}"
 WATER_VAPOUR_FILE="${WATER_VAPOUR_FILE:-}"
 ALBEDO_FILE="${ALBEDO_FILE:-}"
-RMIN="${COARSE:-}"
+RMIN="${RMIN:-COARSE}"
 EXTENT="40.0 -15.0 65.0 30.0 1.0"
 
 valid_channels=(vis_04 vis_05 vis_06 vis_08 vis_09 nir_13 nir_16 nir_22 ir_38 wv_63 wv_73 ir_87 ir_97 ir_105 ir_123 ir_133)

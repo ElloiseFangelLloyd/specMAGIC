@@ -89,3 +89,28 @@ constexpr int RMAX_COL_MIN = 1000, RMAX_COL_MAX = 10000;
 
 // Largest possible number of samples: 2500 odd lines x 4500 odd columns per image
 constexpr long RMAX_MAX_SAMPLES = static_cast<long>(RMAX_NUM_IMAGES) * 2500 * 4500;
+
+// ---- Estimating RMAX ----
+// RMAX is only estimated when the last image is the RMAX_UTC_HOUR:RMAX_UTC_MINUTE slot.
+// All other slots read the stored noon value back from file
+constexpr unsigned int RMAX_UTC_MINUTE = 0;
+
+// RMAX = RMAX_SCALE * mean of the samples between these two percentiles,
+// i.e. the brightest 2.5% (assumed thick cloud) minus the top 0.1% (outliers)
+constexpr MAGIC_EXACT RMAX_P_LOW  = 0.975;
+constexpr MAGIC_EXACT RMAX_P_HIGH = 0.999;
+
+// Empirical
+constexpr MAGIC_EXACT RMAX_SCALE = 1.12;
+
+// RMAX is clamped to [CLAMP_LOW, CLAMP_HIGH] * (RMAX_P_LOW percentile)
+constexpr MAGIC_EXACT RMAX_CLAMP_LOW  = 0.65;
+constexpr MAGIC_EXACT RMAX_CLAMP_HIGH = 1.35;
+
+// Used if there is no stored noon value to read
+constexpr int RMAX_DEFAULT = 3500;
+
+// Tolerance around the clear-sky ground reflectivity in the RMIN step, as a
+// fraction of RMAX
+// expected noise/spread of the ground reflectivity under clear sky
+constexpr MAGIC_EXACT GROUND_TOLERANCE_FRACTION = 0.03;

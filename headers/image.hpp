@@ -8,6 +8,7 @@
 #include <cstdlib>   // std::atoi
 #include <netcdf.h>
 #include <stdexcept>
+#include <tuple>
 #include "matrix.hpp"
 #include "netcdf.hpp"
 #include "helpers.hpp"
@@ -295,6 +296,18 @@ struct ImageList {
                 std::printf("Reading image %d of %d\n", k + 1, count_);
                 items_[k].readImage(channel, satellite, home);
             }
+        }
+
+        // Orders the images newest first by timestamp, so that the first
+        // images are the most recent available days 
+        // Call before load_all
+        void sort_newest_first() {
+            std::sort(items_, items_ + count_, [](Image& a, Image& b) {
+                DateTime& x = a.timestamp;
+                DateTime& y = b.timestamp;
+                return std::tie(x.year, x.month, x.day, x.hour, x.minute) >
+                       std::tie(y.year, y.month, y.day, y.hour, y.minute);
+            });
         }
 
         int size() const noexcept { return count_; }

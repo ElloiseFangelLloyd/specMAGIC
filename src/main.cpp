@@ -10,6 +10,7 @@
 #include "../headers/helpers.hpp"
 #include "../headers/run.hpp"
 #include "../headers/normalise.hpp"
+#include "../headers/rmax.hpp"
 
 
 int main(int argc, char* argv[]) {
@@ -73,15 +74,11 @@ int main(int argc, char* argv[]) {
         c.rmin_file_list = envString("RMIN_FILE_LIST");
 
         printf("rmin out is %s and file list is called %s \n", c.rmin_out.c_str(), c.rmin_file_list.c_str());
-        // sanity check that the parallel region is all ok
-        #pragma omp parallel
-        {
-            printf("Clearsky: hello from thread %d! \n", omp_get_thread_num());
-        }
 
         // make imagelist
         ImageList images(c.rmin_file_list.c_str());
         if (images.size() == 0) throw std::runtime_error("No images found for the clearsky scheme!");
+        images.sort_newest_first();
 
         // read the images
         images.load_all(channel, satelliteFromEnv(), home);
@@ -98,7 +95,11 @@ int main(int argc, char* argv[]) {
         SampleBuffer rmax_samples(RMAX_MAX_SAMPLES);
         normaliseImages(images, geoinfo, rmax_samples);
 
-        // calibrate for non noon, rmax 
+        // calibrate rmax
+        // if noon, then we estimate rhomax
+        // if not noon, read the stored value
+        RhoMax rho_max = calibrateRhoMax(images, rmax_samples, c);
+        printf("RMAX = %d, ground tolerance = %d \n", rho_max.value, rho_max.ground_tolerance);
 
         // then: main rmin calc loop
         // omp parallel goes here 
@@ -111,6 +112,8 @@ int main(int argc, char* argv[]) {
 
         printf("Done rmin...\n");
 
+    } else { 
+        printf("Running the RMIN scheme with coarse assumptions...\n");
     }
 
 
@@ -142,3 +145,11 @@ int main(int argc, char* argv[]) {
     return 0;
 
 }
+
+
+
+// QUESTIONS
+
+// WHy only 3 images for rhomax?
+// This thing of writing out a file and then reading back from it is stupid. 
+// The rmin scheme should just return or modify a value. (or two, one also for rhomax?)

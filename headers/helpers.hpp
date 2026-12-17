@@ -53,7 +53,7 @@ struct Config {
     int iconflag{};
 
     std::string rhomax_file() const { return rmin_out + "/Rhomax.out"; }
-    std::string rhostat_file() const { return rmin_out + "/rhostat-v4.out"; }
+    std::string rhostat_file() const { return rmin_out + "/rhostat.out"; }
 
 };
 

@@ -1,0 +1,5 @@
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260519120000-20260519121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260518120000-20260518121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260517120000-20260517121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260516120000-20260516121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260515120000-20260515121000.nc
