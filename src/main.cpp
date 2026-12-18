@@ -38,7 +38,7 @@ int main(int argc, char* argv[]) {
 
     // Home directory same as in the driver script
     std::string home = argv[1];
-    std::string channel = argv[2];     // the mtg channel
+    std::string channel = argv[2];     // the satellite image channel
     bool timer = std::stoi(argv[3]) != 0;
 
     // Get setup from the configuration file
@@ -102,6 +102,8 @@ int main(int argc, char* argv[]) {
 // Bindings - currently running in python will just use the coarse rmin. Need to set it up so it can use the nice one too 
 // get rid of the run.sh script, or make it into something nicer! it's horrible 
 // put a single rmin image into the git repo and make it part of the demo
+// tidy up the terminal output
+// test for a day with clear sky and 1min pyranoms
 
 
 // QUESTIONS
