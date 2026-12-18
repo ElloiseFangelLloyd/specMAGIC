@@ -101,39 +101,36 @@ int main(int argc, char* argv[]) {
         RhoMax rho_max = calibrateRhoMax(images, rmax_samples, c);
         printf("RMAX = %d, ground tolerance = %d \n", rho_max.value, rho_max.ground_tolerance);
 
-        // then: main rmin calc loop
-        // omp parallel goes here 
-
         unsigned int discarded = 0; 
         unsigned int kept = 0;
+        unsigned int pixels = geoinfo.num_columns * geoinfo.num_lines;
 
-        // TODO: add the flat indexing style to be the same as specmahic
+        #pragma omp parallel for schedule(static, 4096) reduction(+:kept, discarded)
+        for (unsigned int pix = 0; pix < pixels; pix++) {
 
-        for (int line = 0; line < geoinfo.num_lines; line++) {
+            // flip!
 
-            // flip the image if it needs to be flipped...
-            int lin = geoinfo.num_lines - 1 - line;
+            // NOW IN THE PIXEL LOOP
 
-            for (int col = 0; col < geoinfo.num_columns; col++) {
+            int line = pix / geoinfo.num_columns;
+            int col = pix % geoinfo.num_columns;
 
-                // NOW IN THE PIXEL LOOP
+            for (int im = 0; im <= images.size(); im++) {
 
-                for (int im = 0; im <= images.size(); im++) {
+                // HERE GOES HANDY STRCUT
+                // We want an array of THIS PIXEL in every IMAGE
+                MAGIC_EXACT lat, lon;
+                int valid = Satellite::pixel2LatLon(geoinfo, line, col, lat, lon);
 
-                    // HERE GOES HANDY STRCUT
-                    // We want an array of THIS PIXEL in every IMAGE
-                    MAGIC_EXACT lat, lon;
-                    int valid = Satellite::pixel2LatLon(geoinfo, lin, col, lat, lon);
-
-                    if (valid) { 
-                        // do rmin calculation
-                        kept++;
-                    } else { 
-                        // set the output to zero
-                        discarded++;
-                    }
+                if (valid) { 
+                    // do rmin calculation
+                    kept++;
+                } else { 
+                    // set the output to zero
+                    discarded++;
                 }
             }
+            
         }
 
         // write rmin to file 
@@ -143,7 +140,7 @@ int main(int argc, char* argv[]) {
         // free mem and clean up
 
         printf("Done rmin...\n");
-        printf("Kept %lu pixels and discarded %lu \n", kept, discarded);
+        printf("Kept %u pixels and discarded %u (%d %)\n", kept, discarded, 100*discarded/(kept + discarded));
 
     } else { 
         printf("Running the RMIN scheme with coarse assumptions...\n");

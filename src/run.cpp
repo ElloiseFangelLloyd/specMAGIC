@@ -79,7 +79,7 @@ MagicRun runMagic(Config& c, Image& img, Geography& geo, MagicTables& tables, Al
     uint64_t invalid = 0;
 
     // Number of loop iterations
-    int pixels = geo.nlat * geo.nlon;
+    unsigned int pixels = geo.nlat * geo.nlon;
 
     int kats = KATO_MAX + 1;
 
@@ -107,7 +107,7 @@ MagicRun runMagic(Config& c, Image& img, Geography& geo, MagicTables& tables, Al
         InputFields::Usage local_usage;
 
         #pragma omp for schedule(static, 4096) reduction(+:invalid,night,day)
-        for (int pix = 0; pix < pixels; pix++) {
+        for (unsigned int pix = 0; pix < pixels; pix++) {
 
             // An error cannot leave a parallel region (it would terminate the program, and
             // with it Python), so the first one is kept, the remaining pixels are skipped,
