@@ -104,32 +104,43 @@ int main(int argc, char* argv[]) {
         unsigned int discarded = 0; 
         unsigned int kept = 0;
         unsigned int pixels = geoinfo.num_columns * geoinfo.num_lines;
+        int n = images.size();
 
         #pragma omp parallel for schedule(static, 4096) reduction(+:kept, discarded)
         for (unsigned int pix = 0; pix < pixels; pix++) {
-
-            // flip!
 
             // NOW IN THE PIXEL LOOP
 
             int line = pix / geoinfo.num_columns;
             int col = pix % geoinfo.num_columns;
 
-            for (int im = 0; im <= images.size(); im++) {
+            // flip the image if it needs to be flipped
+            int nav_line, nav_col;
+            Satellite::orient(geoinfo, line, col, nav_line, nav_col);
 
-                // HERE GOES HANDY STRCUT
-                // We want an array of THIS PIXEL in every IMAGE
-                MAGIC_EXACT lat, lon;
-                int valid = Satellite::pixel2LatLon(geoinfo, line, col, lat, lon);
+            MAGIC_EXACT lat, lon;
 
-                if (valid) { 
-                    // do rmin calculation
-                    kept++;
-                } else { 
-                    // set the output to zero
-                    discarded++;
-                }
+            // leave early if dodgy pixel
+            if (!Satellite::pixel2LatLon(geoinfo, nav_line, nav_col, lat, lon)) {
+                reflectivity.data()[pix] = 0; 
+                discarded++; 
+                continue;
             }
+
+            // an array of THIS PIXEL in every image
+            MAGIC_INT history[MAX_IMAGES];
+            for (int im = 0; im < n; im++) {
+
+                history[im] = images[im].im.data()[pix];
+
+                // do the rmin calc...
+                
+
+
+                
+            }
+
+            kept++;
             
         }
 

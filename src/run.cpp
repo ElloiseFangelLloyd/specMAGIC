@@ -129,9 +129,9 @@ MagicRun runMagic(Config& c, Image& img, Geography& geo, MagicTables& tables, Al
                 MAGIC_EXACT lon_for_projection = a.lon - (satellite_longitude_deg / RADTODEGREE);
                 Satellite::geo2Image(a.lat, lon_for_projection, img.info, col, lin);
 
-                int line = lin; int column = col;
-                if (img.info.flip_vertical) line = Satellite::flipVertical(lin, img.info.num_lines);
-                if (img.info.flip_horizontal) column = Satellite::flipHorizontal(col, img.info.num_columns);
+                int line, column;
+                // if image needs to be flipped, flip it, otherwise don't
+                Satellite::orient(img.info, lin, col, line, column);
 
                 // Get the time (as experienced by satellite)
                 MAGIC_EXACT UTC_time = Satellite::calcObsTime(line, img.info, img.timestamp);

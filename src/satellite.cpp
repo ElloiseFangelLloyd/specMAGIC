@@ -23,12 +23,19 @@ namespace Satellite {
 
     // Depending on how image origin is defined this may be needed
     int flipVertical(int line, int height) {
-        return height - line;
+        return height - 1 - line;
     }
 
     int flipHorizontal(int col, int width) {
-	    return width - col;
+	    return width - 1 - col;
 	}
+
+    // Flips line and col as the satellite's toml says. A flip is its own inverse,
+    // so this maps navigation -> image storage and image storage -> navigation alike
+    void orient(const Metadata& info, int line, int col, int& out_line, int& out_col) {
+        out_line = info.flip_vertical   ? flipVertical(line, info.num_lines)    : line;
+        out_col  = info.flip_horizontal ? flipHorizontal(col, info.num_columns) : col;
+    }
 
 
     /**

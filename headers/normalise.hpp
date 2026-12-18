@@ -89,10 +89,6 @@ inline void normaliseImages(ImageList& images, Metadata& geoinfo, SampleBuffer& 
 
         if (lin % 1000 == 0) std::printf("Normalising line %d of %d\n", lin, num_lines);
 
-        // standin for the flipper function
-        // TODO: CHECK. Dont flip it twice elloise!!!
-        int rlin = num_lines - 1 - lin;
-
         // Subsolar longitude of every image at the scan time of this line.
         MAGIC_EXACT lon_sun[MAX_IMAGES];
         MAGIC_EXACT utc_hours = slot_hours + lin * hours_per_line;
@@ -102,8 +98,12 @@ inline void normaliseImages(ImageList& images, Metadata& geoinfo, SampleBuffer& 
         // Find out where the pixel is in geospace
         for (int col = 0; col < num_columns; col++) {
 
+           // flip image if it needs flipping
+            int nav_line, nav_col;
+            Satellite::orient(geoinfo, lin, col, nav_line, nav_col);
+
             MAGIC_EXACT lat, lon;
-            if (!Satellite::pixel2LatLon(geoinfo, rlin, col, lat, lon)) {
+            if (!Satellite::pixel2LatLon(geoinfo, nav_line, nav_col, lat, lon)) {
                 for (int k = 0; k < n; k++)
                     images[k].im(lin, col) = 0;
                 continue;

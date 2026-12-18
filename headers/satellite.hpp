@@ -17,6 +17,8 @@ namespace Satellite {
 
     int flipHorizontal(int col, int width);
 
+    void orient(const Metadata& info, int line, int col, int& out_line, int& out_col);
+
     void geo2Image(MAGIC_EXACT lat_rad, MAGIC_EXACT lon_rad, Metadata& metadata,
         unsigned int& col, unsigned int& line);
 
