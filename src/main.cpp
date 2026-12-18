@@ -111,7 +111,7 @@ int main(int argc, char* argv[]) {
             // flip the image if it needs to be flipped...
             int lin = geoinfo.num_lines - 1 - line;
 
-            for (int col = 0; col < geoinfo.num_cols; col++) {
+            for (int col = 0; col < geoinfo.num_columns; col++) {
 
                 // NOW IN THE PIXEL LOOP
 
@@ -120,12 +120,13 @@ int main(int argc, char* argv[]) {
                     // HERE GOES HANDY STRCUT
                     // We want an array of THIS PIXEL in every IMAGE
                     MAGIC_EXACT lat, lon;
-                    int valid = pixel2(geoinfo, lin, col, lat, lon);
+                    int valid = Satellite::pixel2LatLon(geoinfo, lin, col, lat, lon);
 
                     if (valid) { 
                         // do rmin calculation
                     } else { 
                         // set the output to zero
+                        printf("Invalid pixel at line, col [%d, %d] \n", lin, col);
                     }
                 }
             }
