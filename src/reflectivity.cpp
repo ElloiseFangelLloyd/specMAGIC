@@ -239,18 +239,26 @@ namespace Reflectivity {
 
 // Big monster func to calculate CAL for this pixel
 MAGIC_REAL effectiveCloudAlbedo(Image& img, SolarParameters sun, Climate& climatologies, AlbedoFallback albedo_fallback, GroundAlbedo& alb,
-    const ModisBrdf::ModisBrdfAlbedo& modis, const InputFields::Inputs& inputs, Area a, PixelClimate& clim, int line, int col) {
+    const ModisBrdf::ModisBrdfAlbedo& modis, const InputFields::Inputs& inputs, Area a, PixelClimate& clim, int line, int col,
+    const Reflection& reflection) {
 
-    MAGIC_REAL Rmax = 3500;
+    MAGIC_REAL Rmax = reflection.max_reflectivity.value;
+    MAGIC_REAL Rmin = 0;
 
     // Radiance, scaled by angle
     MAGIC_REAL radi = (static_cast<MAGIC_REAL>(img.im.at(line, col)) - (MAGIC_REAL) DARK_OFFSET) / sun.corrected_cos_sza;
+    
+    if (reflection.from_archive) { 
 
-    MAGIC_REAL albedo = Reflectivity::getBestSatelliteSurfaceAlbedo(climatologies, a, albedo_fallback, alb, modis, inputs, img.info.wavelength, sun.cos_sza,
-        clim.albedo_correction, clim.noon_albedo_correction);
+        Rmin = 1.03 * reflection.min_reflectivity.at(line, col);
 
-    MAGIC_REAL Rmin = 0;
-    Rmin = (MAGIC_REAL) 1.1 * Rmax * (albedo + (MAGIC_REAL) 0.05);
+    } else { 
+
+        MAGIC_REAL albedo = Reflectivity::getBestSatelliteSurfaceAlbedo(climatologies, a, albedo_fallback, alb, modis, inputs, img.info.wavelength, sun.cos_sza,
+            clim.albedo_correction, clim.noon_albedo_correction);
+        Rmin = (MAGIC_REAL) 1.1 * Rmax * (albedo + (MAGIC_REAL) 0.05);
+
+    }
 
     MAGIC_REAL CAL_continuous = Reflectivity::cloudIndex(radi, Rmin, Rmax);
 

@@ -7,6 +7,7 @@
 #include "sun_geometry.hpp"
 #include "modis_brdf.hpp"
 #include "input_fields.hpp"
+#include "clear-sky-reflection.hpp"
 
 using namespace Tables;
 
@@ -40,4 +41,5 @@ namespace Reflectivity {
 }
 
 MAGIC_REAL effectiveCloudAlbedo(Image& img, SolarParameters sun, Climate& climatologies, AlbedoFallback albedo_fallback, GroundAlbedo& alb,
-    const ModisBrdf::ModisBrdfAlbedo& modis, const InputFields::Inputs& inputs, Area a, PixelClimate& clim, int line, int col);
+    const ModisBrdf::ModisBrdfAlbedo& modis, const InputFields::Inputs& inputs, Area a, PixelClimate& clim, int line, int col,
+    const Reflection& reflection);

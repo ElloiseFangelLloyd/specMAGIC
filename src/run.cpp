@@ -41,7 +41,7 @@ MagicTables::MagicTables(Config& c, MAGIC_EXACT satellite_longitude_deg, unsigne
 }
 
 MagicRun runMagic(Config& c, Image& img, Geography& geo, MagicTables& tables, AlbedoFallback albedo_fallback,
-    InputFields::Inputs& inputs) {
+    InputFields::Inputs& inputs, const Reflection& reflection) {
 
     const MAGIC_EXACT satellite_longitude_deg = img.info.subsatellite_longitude_deg;
 
@@ -200,7 +200,7 @@ MagicRun runMagic(Config& c, Image& img, Geography& geo, MagicTables& tables, Al
 
                         // Calculate the CAL for this pixel
                         MAGIC_REAL cal = effectiveCloudAlbedo(img, sun, climatologies, albedo_fallback, alb,
-                            modis, inputs, a, clim, line, column);
+                            modis, inputs, a, clim, line, column, reflection);
 
                         // Put the CAL into the radiation matrix
                         radiation.encodeCAL(cal, a);

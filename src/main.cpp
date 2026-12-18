@@ -71,7 +71,7 @@ int main(int argc, char* argv[]) {
 
     MagicTables tables(c, img.info.subsatellite_longitude_deg, img.timestamp.month,
         albedo_fallback == AlbedoFallback::MODIS);
-    MagicRun run = runMagic(c, img, geo, tables, albedo_fallback, inputs);
+    MagicRun run = runMagic(c, img, geo, tables, albedo_fallback, inputs, reflection);
 
     // Output information to file, recording which input fields were used
     run.radiation.toFile(img.timestamp, geo, c, run.attributes);
@@ -96,10 +96,16 @@ int main(int argc, char* argv[]) {
 
 }
 
+// NEXT 
+
+// Do we actually read back from the rhomax file for non noon slots, or are we calculating for noon too. CHeck 
+// Bindings - currently running in python will just use the coarse rmin. Need to set it up so it can use the nice one too 
+// get rid of the run.sh script, or make it into something nicer! it's horrible 
+// put a single rmin image into the git repo and make it part of the demo
 
 
 // QUESTIONS
 
 // WHy only 3 images for rhomax?
 // This thing of writing out a file and then reading back from it is stupid. 
-// The rmin scheme should just return or modify a value. (or two, one also for rhomax?)
+

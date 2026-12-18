@@ -108,7 +108,9 @@ py::dict Session::run(const std::string& channel, Counts counts, int resolution,
             tables = std::make_unique<MagicTables>(c, img.info.subsatellite_longitude_deg, img.timestamp.month,
                 albedo_fallback == AlbedoFallback::MODIS);
         }
-        return runMagic(c, img, geo, *tables, albedo_fallback, inputs);
+        // No CLEARSKY archive scheme from Python (yet): empty RMIN, default RMAX
+        const Reflection reflection{};
+        return runMagic(c, img, geo, *tables, albedo_fallback, inputs, reflection);
     }();
 
     // magic reports with printf; flush it now, so that it appears with the run in Python

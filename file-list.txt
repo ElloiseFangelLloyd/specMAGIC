@@ -3,3 +3,16 @@
 /dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260517120000-20260517121000.nc
 /dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260516120000-20260516121000.nc
 /dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260515120000-20260515121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260514120000-20260514121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260513120000-20260513121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260512120000-20260512121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260511120000-20260511121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260510120000-20260510121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260509120000-20260509121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260508120000-20260508121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260507120000-20260507121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260506120000-20260506121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260505120000-20260505121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260504120000-20260504121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260503120000-20260503121000.nc
+/dmidata/projects/energivejr-data/rmin_test_data/mtg_fci_fdss_1km-vis_06-20260502120000-20260502121000.nc

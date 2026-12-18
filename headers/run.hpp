@@ -5,6 +5,7 @@
 #include "helpers.hpp"
 #include "image.hpp"
 #include "input_fields.hpp"
+#include "clear-sky-reflection.hpp"
 #include "modis_brdf.hpp"
 #include "navigation.hpp"
 #include "radiation.hpp"
@@ -63,5 +64,6 @@ Geography outputGrid(Config& c, MAGIC_EXACT subsatellite_longitude_deg);
 // have been loaded or set for that grid (InputFields::Inputs::load or set).
 // The tables must be those of the image's month, with MODIS loaded if albedo_fallback is MODIS.
 // albedo_fallback is the albedo where there is no albedo input: the land-use or MODIS albedo.
+// reflection is the RMIN/RMAX of Rmin::clearSkyReflectivity (empty RMIN if not from the archive).
 MagicRun runMagic(Config& c, Image& img, Geography& geo, MagicTables& tables, AlbedoFallback albedo_fallback,
-    InputFields::Inputs& inputs);
+    InputFields::Inputs& inputs, const Reflection& reflection);
