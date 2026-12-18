@@ -10,6 +10,7 @@
 #include "helpers.hpp"
 #include "image.hpp"
 #include "normalise.hpp"
+#include "write.hpp"
 
 
 namespace RMax {
@@ -158,6 +159,15 @@ namespace RMax {
 
 }
 
+// Result from the reflectivity scheme
+struct Reflection {
+
+    Matrix min_reflectivity;          // RMIN on the satellite grid. Empty (0 x 0) if not from the archive
+    RMax::RhoMax max_reflectivity;    // RMAX and ground tolerance. RhoMax defaults if not from the archive
+    bool from_archive = false;        // whether the CLEARSKY archive scheme made these
+
+};
+
 namespace Rmin {
 
     // Clear-sky (ground) reflectivity of one pixel from its history
@@ -172,7 +182,7 @@ namespace Rmin {
     // returns   : the clear-sky reflectivity, truncated as in the original. 0 if no data
     
     // NOTE: not identical to the old code. 
-    inline MAGIC_INT clearSkyReflectivity(const MAGIC_INT* values, int n, MAGIC_INT tolerance) {
+    inline MAGIC_INT iterate(const MAGIC_INT* values, int n, MAGIC_INT tolerance) {
 
         MAGIC_EXACT limit = std::numeric_limits<MAGIC_EXACT>::max();
         MAGIC_EXACT average = 0.0;
@@ -206,5 +216,105 @@ namespace Rmin {
     }
 
 
+    // RMIN and RMAX for the image at timestamp. 
+    // if CLEARSKY =! ON, this will return empties
+    inline Reflection clearSkyReflectivity(Config& c, DateTime timestamp,
+        std::string& channel, std::string& home) {
+
+        Reflection result;
+        result.from_archive = envFlag("CLEARSKY_ON");
+
+        if (result.from_archive) {
+
+            // get the right filepaths
+            c.rmin_out = envString("RMIN_OUT");
+            c.rmin_file_list = envString("RMIN_FILE_LIST");
+
+            printf("rmin out is %s and file list is called %s \n", c.rmin_out.c_str(), c.rmin_file_list.c_str());
+
+            // make imagelist
+            ImageList images(c.rmin_file_list.c_str());
+            if (images.size() == 0) throw std::runtime_error("No images found for the clearsky scheme!");
+            images.sort_newest_first();
+
+            // read the images
+            images.load_all(channel, satelliteFromEnv(), home);
+            printf("All %d images read\n", images.size());
+
+            // make metadata, we can just take from the image read
+            Metadata& geoinfo = images[0].info;
+            printf("Metadata has %u lines and %u cols \n", geoinfo.num_lines, geoinfo.num_columns);
+
+            // make output matrix
+            result.min_reflectivity = Matrix((int)geoinfo.num_lines, (int)geoinfo.num_columns);
+            Matrix& reflectivity = result.min_reflectivity;
+
+            // normalise the images
+            SampleBuffer rmax_samples(RMAX_MAX_SAMPLES);
+            normaliseImages(images, geoinfo, rmax_samples);
+
+            // calibrate rmax
+            // if noon, then we estimate rhomax
+            // if not noon, read the stored value
+            result.max_reflectivity = RMax::calibrateRhoMax(images, rmax_samples, c);
+            const RMax::RhoMax& rho_max = result.max_reflectivity;
+            printf("RMAX = %d, ground tolerance = %d \n", rho_max.value, rho_max.ground_tolerance);
+
+            unsigned int discarded = 0; 
+            unsigned int kept = 0;
+            unsigned int pixels = geoinfo.num_columns * geoinfo.num_lines;
+            int n = images.size();
+
+            // pixel2LatLon gives longitude relative to the satellite; this makes it absolute
+            // (the reverse of the shift specMAGIC makes before geo2Image)
+            const MAGIC_EXACT lon_shift = geoinfo.subsatellite_longitude_deg * RAD_PER_DEG;
+
+            #pragma omp parallel for schedule(static, 4096) reduction(+:kept, discarded)
+            for (unsigned int pix = 0; pix < pixels; pix++) {
+
+                // NOW IN THE PIXEL LOOP
+
+                int line = pix / geoinfo.num_columns;
+                int col = pix % geoinfo.num_columns;
+
+                // flip the image if it needs to be flipped
+                int nav_line, nav_col;
+                Satellite::orient(geoinfo, line, col, nav_line, nav_col);
+
+                MAGIC_EXACT lat, lon;
+
+                // leave early if dodgy pixel
+                if (!Satellite::pixel2LatLon(geoinfo, nav_line, nav_col, lat, lon)) {
+                    reflectivity.data()[pix] = 0; 
+                    discarded++;
+                    continue;
+                }
+                lon += lon_shift;
+
+                // an array of THIS PIXEL in every image
+                MAGIC_INT history[MAX_IMAGES];
+                for (int im = 0; im < n; im++)
+                    history[im] = images[im].im.data()[pix];
+
+                // once per pixel, on the whole history
+                reflectivity.data()[pix] = Rmin::iterate(history, n, rho_max.ground_tolerance);
+
+                kept++;
+                
+            }
+
+            // write rmin to file, stamped with the time of the day-of image it is for
+            reflectivityToFile(reflectivity, timestamp, c);
+
+            printf("Kept %u pixels and discarded %u (%d %%)\n", kept, discarded, 100*discarded/(kept + discarded));
+
+        } else { 
+            printf("Running the RMIN scheme with coarse assumptions...\n");
+        }
+
+        return result;
+
+    }
 
 }
+
