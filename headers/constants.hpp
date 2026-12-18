@@ -20,9 +20,18 @@ constexpr MAGIC_EXACT PI = 3.141592653589793;
 /// Earth polar radius [km]
 constexpr MAGIC_EXACT EARTH_POLAR_RADIUS_KM = 6356.5358;
 
+/// Earth equatorial radius [km], consistent with EARTH_POLAR_RADIUS_KM and RPE2
+constexpr MAGIC_EXACT EARTH_EQUATORIAL_RADIUS_KM = 6378.155;
+
 /// Ellipsoid parameters
 constexpr MAGIC_EXACT EPSI2 = 0.00676765;     // (Re^2 - Rp^2) / Re^2
 constexpr MAGIC_EXACT RPE2  = 0.99323235;     // (Rp / Re)^2
+constexpr MAGIC_EXACT REP2  = 1.0 / RPE2;     // (Re / Rp)^2
+
+/// Pixels whose viewing angle from the satellite is within this of the Earth's limb
+/// count as space in pixel2LatLon [rad]. About 30 pixels at 1 km; reproduces satgeo's
+/// space radius of 1801 SEVIRI pixels
+constexpr MAGIC_EXACT LIMB_MARGIN_RAD = 8.51e-4;
 
 constexpr MAGIC_EXACT HOURS_PER_MIN = 1.0 / 60.0;
 constexpr MAGIC_EXACT COS_SOLAR_ZENITH_MIN = 1e-3;

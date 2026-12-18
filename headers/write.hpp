@@ -17,3 +17,11 @@ std::string makeFilename(DateTime& timestamp,  std::string& variable_name, std::
 int writeToNetcdf(const std::string& filename, Geography& geo, Matrix& box, int year, int month, int day,
     double seconds_since_midnight, std::string name,
     const std::vector<std::pair<std::string, std::string>>& attributes = {});
+
+int writeReflectivity(const std::string& filename, Matrix& box, int year, int month, int day,
+    double seconds_since_midnight, std::string name,
+    const std::vector<std::pair<std::string, std::string>>& attributes = {}); 
+
+void reflectivityToFile(Matrix& reflectivity, DateTime& timestamp, Config& c,
+    std::string variable_name = "RMIN",
+    const std::vector<std::pair<std::string, std::string>>& attributes = {});

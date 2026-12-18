@@ -1,4 +1,5 @@
 #include "../headers/write.hpp"
+#include <stdexcept>
 
 namespace {
 
@@ -105,3 +106,86 @@ int writeToNetcdf(const std::string& filename,
 
     return 0;
 } 
+
+// Writes out on the SATELLITE GRID not a geographic one 
+// has IMAGE DIMENSIONS (y,x)
+// 0 for fill value because 0 int he rmin code means no data
+int writeReflectivity(const std::string& filename, Matrix& box, int year, int month, int day,
+    double seconds_since_midnight, std::string name,
+    const std::vector<std::pair<std::string, std::string>>& attributes) {
+    int ncid;
+
+    // Create file
+    NC_CHECK(nc_create(filename.c_str(), NC_NETCDF4 | NC_CLOBBER, &ncid));
+
+    // Dimensions
+    int time_dim, y_dim, x_dim;
+    NC_CHECK(nc_def_dim(ncid, "time", NC_UNLIMITED, &time_dim));
+    NC_CHECK(nc_def_dim(ncid, "y", box.rows(), &y_dim));
+    NC_CHECK(nc_def_dim(ncid, "x", box.cols(), &x_dim));
+
+    // Variables
+    int time_var, matrix_var;
+    int dims_time[1]   = {time_dim};
+    int dims_matrix[3] = {time_dim, y_dim, x_dim};
+
+    NC_CHECK(nc_def_var(ncid, "time", NC_DOUBLE, 1, dims_time, &time_var));
+    NC_CHECK(nc_def_var(ncid, name.c_str(), NC_SHORT, 3, dims_matrix, &matrix_var));
+
+    // Attributes
+    char time_units[64];
+    std::snprintf(time_units, sizeof(time_units),
+        "seconds since %04d-%02d-%02d 00:00:00",
+        year, month, day);
+
+    NC_CHECK(nc_put_att_text(ncid, time_var, "units",
+                                std::strlen(time_units), time_units));
+    const char* units = "counts / cos(SZA)";   // normalised, as in normaliseImages
+    NC_CHECK(nc_put_att_text(ncid, matrix_var, "units", std::strlen(units), units));
+
+    MAGIC_INT fill = static_cast<MAGIC_INT>(0);
+    NC_CHECK(nc_put_att_magic_int(ncid, matrix_var, "_FillValue", &fill));
+
+    for (const auto& [key, value] : attributes) {
+        NC_CHECK(nc_put_att_text(ncid, NC_GLOBAL, key.c_str(), value.size(), value.c_str()));
+    }
+
+    // End define mode
+    NC_CHECK(nc_enddef(ncid));
+
+    // Write time
+    size_t t0 = 0;
+    NC_CHECK(nc_put_var1_double(ncid, time_var, &t0, &seconds_since_midnight));
+
+    // Write slab
+    size_t start[3] = {0, 0, 0};
+    size_t count[3] = {1,
+                        static_cast<size_t>(box.rows()),
+                        static_cast<size_t>(box.cols())};
+
+    NC_CHECK(nc_put_vara_magic_int(ncid, matrix_var, start, count,
+        box.data()));
+
+    nc_close(ncid);
+
+    return 0;
+}
+
+// As Output::toFile: writes the matrix to <RMIN_OUT>/<variable_name>YYYYMMDDhhmm.nc
+// for the time of the image the RMIN is for
+void reflectivityToFile(Matrix& reflectivity, DateTime& timestamp, Config& c,
+    std::string variable_name,
+    const std::vector<std::pair<std::string, std::string>>& attributes) {
+
+    double seconds = timestamp.hour * 3600.0 +
+        timestamp.minute * 60.0;
+
+    std::string out = c.rmin_out;
+    std::string fname = makeFilename(timestamp, variable_name, out);
+
+    int status = writeReflectivity(fname, reflectivity, timestamp.year, timestamp.month,
+        timestamp.day, seconds, variable_name, attributes);
+
+    if (status != NC_NOERR)
+        throw std::runtime_error("Failed to write " + fname);
+}

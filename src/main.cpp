@@ -10,7 +10,7 @@
 #include "../headers/helpers.hpp"
 #include "../headers/run.hpp"
 #include "../headers/normalise.hpp"
-#include "../headers/rmax.hpp"
+#include "../headers/clear-sky-reflection.hpp"
 
 
 int main(int argc, char* argv[]) {
@@ -98,13 +98,17 @@ int main(int argc, char* argv[]) {
         // calibrate rmax
         // if noon, then we estimate rhomax
         // if not noon, read the stored value
-        RhoMax rho_max = calibrateRhoMax(images, rmax_samples, c);
+        RMax::RhoMax rho_max = RMax::calibrateRhoMax(images, rmax_samples, c);
         printf("RMAX = %d, ground tolerance = %d \n", rho_max.value, rho_max.ground_tolerance);
 
         unsigned int discarded = 0; 
         unsigned int kept = 0;
         unsigned int pixels = geoinfo.num_columns * geoinfo.num_lines;
         int n = images.size();
+
+        // pixel2LatLon gives longitude relative to the satellite; this makes it absolute
+        // (the reverse of the shift specMAGIC makes before geo2Image)
+        const MAGIC_EXACT lon_shift = geoinfo.subsatellite_longitude_deg * RAD_PER_DEG;
 
         #pragma omp parallel for schedule(static, 4096) reduction(+:kept, discarded)
         for (unsigned int pix = 0; pix < pixels; pix++) {
@@ -123,9 +127,10 @@ int main(int argc, char* argv[]) {
             // leave early if dodgy pixel
             if (!Satellite::pixel2LatLon(geoinfo, nav_line, nav_col, lat, lon)) {
                 reflectivity.data()[pix] = 0; 
-                discarded++; 
+                discarded++;
                 continue;
             }
+            lon += lon_shift;
 
             // an array of THIS PIXEL in every image
             MAGIC_INT history[MAX_IMAGES];
@@ -133,10 +138,7 @@ int main(int argc, char* argv[]) {
 
                 history[im] = images[im].im.data()[pix];
 
-                // do the rmin calc...
-                
-
-
+                reflectivity.data()[pix] = Rmin::clearSkyReflectivity(history, n, rho_max.ground_tolerance);
                 
             }
 
@@ -144,14 +146,10 @@ int main(int argc, char* argv[]) {
             
         }
 
-        // write rmin to file 
+        // write rmin to file, stamped with the time of the day-of image it is for
+        reflectivityToFile(reflectivity, img.timestamp, c);
 
-        // write clearsky reflection for testing 
-
-        // free mem and clean up
-
-        printf("Done rmin...\n");
-        printf("Kept %u pixels and discarded %u (%d %)\n", kept, discarded, 100*discarded/(kept + discarded));
+        printf("Kept %u pixels and discarded %u (%d %%)\n", kept, discarded, 100*discarded/(kept + discarded));
 
     } else { 
         printf("Running the RMIN scheme with coarse assumptions...\n");

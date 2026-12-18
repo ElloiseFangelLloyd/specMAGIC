@@ -130,58 +130,48 @@ namespace Satellite {
         }
     }
 
-    // MTG FCI full disc (11136 x 11136), satellite at 0 deg longitude.
-    // Port of satgeo's geomsg() for this one grid.
-    //
-    // line, col : pixel position as geomsg wants it, i.e. line 0 is the NORTH edge
-    //             (the images are stored south-up, so callers pass num_lines-1-row)
-    // lat, lon  : geodetic latitude and longitude of the pixel centre [rad]
+    // Inverse of geo2Image
+    // converts image pixel to lat/lon
+    // line, col : navigation pixel position, line 0 is the NORTH edge
+    //             (assumes you have already flipped correctly...)
+    // lat, lon  : geodetic latitude and longitude of the pixel centre [rad],
+    //             lon is relative to the subsatellite point
     // returns   : true if the pixel sees the Earth. False means "space"
-    //             (outside a radius of 1801 low-res pixels, a bit inside the real limb)
-    // TODO: make work for any satellite
+    //             (within LIMB_MARGIN_RAD of the limb or beyond)
+    bool pixel2LatLon(Metadata& g, int line, int col, MAGIC_EXACT& lat, MAGIC_EXACT& lon) {
 
-    // remove the bloody consts elloise
-    bool pixel2LatLon(const Metadata& g, int line, int col, MAGIC_EXACT& lat, MAGIC_EXACT& lon) {
+        MAGIC_EXACT H = g.satellite_radius_km;    // distance Earth centre - satellite [km]
 
-        // Constants as in satgeo (VCS values)
-        constexpr MAGIC_EXACT H     = 42164.0;          // distance Earth centre - satellite [km]
-        constexpr MAGIC_EXACT RE2H2 = -1737121000.0;    // Re^2 - H^2
-        constexpr MAGIC_EXACT REP2  = 1.006803;         // (Re/Rp)^2
-        constexpr int   HRV   = 3;                // FCI 1 km grid = 3 x the 3712 pixel SEVIRI grid
+        // Viewing angles from the satellite [rad], as in geo2Image
+        MAGIC_EXACT alpha = (g.column_offset - col) * g.angular_sampling_rad;
+        MAGIC_EXACT beta  = (g.line_offset - line) * g.angular_sampling_rad;
 
-        const int dcol = g.column_offset - col;
-        const int dlin = g.line_offset - line;
-
-        // Space test, in units of 3 pixels. The integer division matches the old code
-        const long long x = dcol / HRV;
-        const long long y = dlin / HRV;
-        if (x * x + y * y > 3243601LL)            // 1801^2
+        // Space test: the Earth's disc seen from the satellite, a bit inside the limb
+        MAGIC_EXACT max_angle = std::asin(EARTH_EQUATORIAL_RADIUS_KM / H) - LIMB_MARGIN_RAD;
+        if (alpha * alpha + beta * beta > max_angle * max_angle)
             return false;
 
-        // Viewing angles from the satellite [rad]
-        const MAGIC_EXACT alpha = dcol * 17.832 * PI / (HRV * 3712 * 180);
-        const MAGIC_EXACT beta  = dlin * 17.832 * PI / (HRV * 3712 * 180);
-
-        const MAGIC_EXACT cosalpha = std::cos(alpha);
-        const MAGIC_EXACT sinalpha = std::sin(alpha);
-        const MAGIC_EXACT cosbeta  = std::cos(beta);
-        const MAGIC_EXACT sinbeta  = std::sin(beta);
+        MAGIC_EXACT cosalpha = std::cos(alpha);
+        MAGIC_EXACT sinalpha = std::sin(alpha);
+        MAGIC_EXACT cosbeta  = std::cos(beta);
+        MAGIC_EXACT sinbeta  = std::sin(beta);
 
         // Intersection of the line of sight with the Earth ellipsoid
-        const MAGIC_EXACT hcosacosb = H * cosalpha * cosbeta;
-        const MAGIC_EXACT klammer   = cosbeta * cosbeta + REP2 * sinbeta * sinbeta;
+        MAGIC_EXACT hcosacosb = H * cosalpha * cosbeta;
+        MAGIC_EXACT klammer   = cosbeta * cosbeta + REP2 * sinbeta * sinbeta;
 
-        const MAGIC_EXACT discr = hcosacosb * hcosacosb + RE2H2 * klammer;
+        MAGIC_EXACT re2h2 = EARTH_EQUATORIAL_RADIUS_KM * EARTH_EQUATORIAL_RADIUS_KM - H * H;
+        MAGIC_EXACT discr = hcosacosb * hcosacosb + re2h2 * klammer;
         if (discr < 0.0)                          // cannot happen inside the radius above
             return false;
 
-        const MAGIC_EXACT r_n = (hcosacosb - std::sqrt(discr)) / klammer;
+        MAGIC_EXACT r_n = (hcosacosb - std::sqrt(discr)) / klammer;
 
-        const MAGIC_EXACT r1 = H - r_n * cosalpha * cosbeta;
-        const MAGIC_EXACT r2 = -r_n * sinalpha * cosbeta;
-        const MAGIC_EXACT r3 = r_n * sinbeta;
+        MAGIC_EXACT r1 = H - r_n * cosalpha * cosbeta;
+        MAGIC_EXACT r2 = -r_n * sinalpha * cosbeta;
+        MAGIC_EXACT r3 = r_n * sinbeta;
 
-        const MAGIC_EXACT r_xy = std::sqrt(r1 * r1 + r2 * r2);
+        MAGIC_EXACT r_xy = std::sqrt(r1 * r1 + r2 * r2);
 
         lat = std::atan(REP2 * r3 / r_xy);
         lon = std::atan(r2 / r1);

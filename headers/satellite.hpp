@@ -22,7 +22,7 @@ namespace Satellite {
     void geo2Image(MAGIC_EXACT lat_rad, MAGIC_EXACT lon_rad, Metadata& metadata,
         unsigned int& col, unsigned int& line);
 
-    bool pixel2LatLon(const Metadata& g, int line, int col, MAGIC_EXACT& lat, MAGIC_EXACT& lon);
+    bool pixel2LatLon(Metadata& g, int line, int col, MAGIC_EXACT& lat, MAGIC_EXACT& lon);
 
 
 }
