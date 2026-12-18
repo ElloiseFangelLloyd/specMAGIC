@@ -104,6 +104,9 @@ int main(int argc, char* argv[]) {
         // then: main rmin calc loop
         // omp parallel goes here 
 
+        unsigned int discarded = 0; 
+        unsigned int kept = 0;
+
         // TODO: add the flat indexing style to be the same as specmahic
 
         for (int line = 0; line < geoinfo.num_lines; line++) {
@@ -124,9 +127,10 @@ int main(int argc, char* argv[]) {
 
                     if (valid) { 
                         // do rmin calculation
+                        kept++;
                     } else { 
                         // set the output to zero
-                        printf("Invalid pixel at line, col [%d, %d] \n", lin, col);
+                        discarded++;
                     }
                 }
             }
@@ -139,6 +143,7 @@ int main(int argc, char* argv[]) {
         // free mem and clean up
 
         printf("Done rmin...\n");
+        printf("Kept %lu pixels and discarded %lu \n", kept, discarded);
 
     } else { 
         printf("Running the RMIN scheme with coarse assumptions...\n");
